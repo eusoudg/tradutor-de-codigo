@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cifra +3 · Tradutor</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--text:#171a21;--muted:#667085;--line:#e4e7ec;--accent:#4f46e5}
+  @media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b22;--text:#eceef2;--muted:#98a2b3;--line:#2a2f3a;--accent:#818cf8}}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;padding:24px 16px}
+  main{max-width:960px;margin:0 auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+  h1{font-size:1.6rem;letter-spacing:-.02em}
+  h2{font-size:1rem;margin-bottom:12px}
+  .muted{color:var(--muted);font-size:.9rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  button{font:inherit;font-size:.9rem;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 14px;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .modes,.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .modes button{flex:1;min-width:140px}
+  .modes button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:600}
+  .modes #swap{flex:0 0 auto;min-width:0}
+  .actions{margin-top:10px}
+  .panels{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+  @media(min-width:720px){.panels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  label{display:block;font-weight:600;margin-bottom:8px}
+  textarea{width:100%;min-height:200px;resize:vertical;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+  ol{padding-left:20px;display:grid;gap:10px}
+  code{font-family:ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+  .alpha{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+  .pair{border:1px solid var(--line);border-radius:8px;text-align:center;padding:6px;font-family:ui-monospace,monospace}
+  .pair b{color:var(--accent)}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+  td:last-child{font-weight:700;color:var(--accent);font-family:ui-monospace,monospace}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Cifra +3</h1>
+    <p class="muted">Tradutor bidirecional em tempo real</p>
+  </header>
+
+  <div class="modes">
+    <button id="modeEnc">Português → Código</button>
+    <button id="modeDec">Código → Português</button>
+    <button id="swap">⇄ Inverter</button>
+  </div>
+
+  <div class="panels">
+    <section class="card">
+      <label for="input" id="inLabel">Português</label>
+      <textarea id="input" placeholder="Digite aqui..." spellcheck="false" autocapitalize="off"></textarea>
+      <div class="actions">
+        <button id="example">Exemplo</button>
+        <button id="clear">Limpar</button>
+        <span class="muted" id="count"></span>
+      </div>
+    </section>
+    <section class="card">
+      <label for="output" id="outLabel">Código</label>
+      <textarea id="output" readonly placeholder="A tradução aparece aqui"></textarea>
+      <div class="actions">
+        <button id="copy">Copiar resultado</button>
+        <span class="muted" id="status" role="status"></span>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Regras do sistema</h2>
+    <ol>
+      <li><b>Letras:</b> avançam 3 posições no alfabeto, mantendo maiúsculas e minúsculas. <code>casa</code> → <code>fdvd</code></li>
+      <li><b>Acentos e cedilha:</b> cada letra tem um código único (tabela abaixo). <code>você</code> → <code>yrf3^</code></li>
+      <li><b>Maiúscula acentuada:</b> leva <code>*</code> antes do código. <code>É</code> → <code>*3</code></li>
+      <li><b>Números:</b> ficam entre <code>#</code>. <code>2026</code> → <code>#2026#</code></li>
+      <li><b>Símbolos reservados:</b> se o texto original tiver <code># * ^ ~ \</code>, cada um recebe <code>\</code> antes. <code>#</code> → <code>\#</code></li>
+      <li><b>Resto:</b> espaços, pontuação, emojis e outros caracteres não mudam.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Referência rápida</h2>
+    <div class="alpha" id="alpha"></div>
+    <table>
+      <thead><tr><th>Letra</th><th>Código</th></tr></thead>
+      <tbody id="codes"></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const CODES = {'ã':'1','â':'1^','á':'2','à':'2^','é':'3','ê':'3^','í':'4','ó':'5','ô':'5^','õ':'5~','ú':'6','ç':'7'};
+const LETTERS = Object.fromEntries(Object.entries(CODES).map(([l, c]) => [c, l]));
+const EXAMPLE = 'Olá! Você está bem? É pura emoção.\nÀs 9h, o avô e a mãe tomam 2 cafés #juntos.';
+let mode = 'enc';
+
+function shift(ch, k) {
+  const c = ch.charCodeAt(0);
+  const base = c >= 65 && c <= 90 ? 65 : c >= 97 && c <= 122 ? 97 : 0;
+  return base ? String.fromCharCode((c - base + k + 26) % 26 + base) : ch;
+}
+
+function encode(text) {
+  return text.normalize('NFC').replace(/\d+|[\s\S]/g, t => {
+    if (/^\d/.test(t)) return '#' + t + '#';
+    if ('\\#*^~'.includes(t)) return '\\' + t;
+    const low = t.toLowerCase();
+    if (CODES[low]) return (t === low ? '' : '*') + CODES[low];
+    return shift(t, 3);
+  });
+}
+
+function decode(code) {
+  const re = /\\([\\#*^~])|#(\d+)#|(\*?)([1-7])([\^~]?)|[A-Za-z]/g;
+  return code.replace(re, (m, escaped, number, upper, digit, mark) => {
+    if (escaped) return escaped;
+    if (number) return number;
+    if (!digit) return shift(m, -3);
+    const letter = LETTERS[digit + mark];
+    if (!letter) return m; // código inválido fica como está
+    return upper ? letter.toUpperCase() : letter;
+  });
+}
+
+function update() {
+  const text = $('input').value;
+  $('output').value = mode === 'enc' ? encode(text) : decode(text);
+  $('count').textContent = text.length + (text.length === 1 ? ' caractere' : ' caracteres');
+  $('status').textContent = '';
+}
+
+function setMode(next) {
+  mode = next;
+  $('modeEnc').setAttribute('aria-pressed', mode === 'enc');
+  $('modeDec').setAttribute('aria-pressed', mode === 'dec');
+  $('inLabel').textContent = mode === 'enc' ? 'Português' : 'Código';
+  $('outLabel').textContent = mode === 'enc' ? 'Código' : 'Português';
+  update();
+}
+
+$('input').addEventListener('input', update);
+$('modeEnc').onclick = () => setMode('enc');
+$('modeDec').onclick = () => setMode('dec');
+$('swap').onclick = () => {
+  $('input').value = $('output').value;
+  setMode(mode === 'enc' ? 'dec' : 'enc');
+};
+$('example').onclick = () => {
+  $('input').value = mode === 'enc' ? EXAMPLE : encode(EXAMPLE);
+  update();
+};
+$('clear').onclick = () => {
+  $('input').value = '';
+  update();
+  $('input').focus();
+};
+$('copy').onclick = async () => {
+  const out = $('output');
+  if (!out.value) return $('status').textContent = 'Nada para copiar';
+  let ok = true;
+  try {
+    await navigator.clipboard.writeText(out.value);
+  } catch {
+    out.select();
+    ok = document.execCommand('copy');
+  }
+  $('status').textContent = ok ? 'Copiado ✓' : 'Selecione e copie manualmente';
+};
+
+for (let i = 0; i < 26; i++) {
+  const c = String.fromCharCode(65 + i);
+  const d = document.createElement('div');
+  d.className = 'pair';
+  const b = document.createElement('b');
+  b.textContent = shift(c, 3);
+  d.append(c + ' → ', b);
+  $('alpha').append(d);
+}
+for (const [letter, code] of Object.entries(CODES)) {
+  const row = $('codes').insertRow();
+  row.insertCell().textContent = letter;
+  row.insertCell().textContent = code;
+}
+setMode('enc');
+</script>
+</body>
+</html>
