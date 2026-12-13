@@ -1,0 +1,437 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tradutor de Cifra — Transliteração PT-BR</title>
+  <!-- Carregando Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Cabeçalho -->
+  <header class="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+          <!-- Ícone de Cifra/Chave SVG -->
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Cifra +3 &amp; Acentos</h1>
+          <p class="text-xs sm:text-sm text-slate-400">Tradutor instantâneo de transliteração personalizada</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Tradução em tempo real
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
+
+    <!-- Barra de Controles de Direção e Ações Rápidas -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
+      
+      <!-- Seletor de Direção -->
+      <div class="flex items-center justify-center w-full md:w-auto gap-2 sm:gap-3">
+        <span id="badge-source" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition-all text-center min-w-[125px]">
+          Português
+        </span>
+
+        <button
+          id="btn-swap"
+          type="button"
+          title="Inverter direção da tradução"
+          class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          aria-label="Inverter direção da tradução"
+        >
+          <svg class="w-5 h-5 transition-transform duration-300" id="swap-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+          </svg>
+        </button>
+
+        <span id="badge-target" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-indigo-300 border border-slate-700 transition-all text-center min-w-[125px]">
+          Código (+3)
+        </span>
+      </div>
+
+      <!-- Botões de Ação -->
+      <div class="flex flex-wrap items-center justify-center w-full md:w-auto gap-2">
+        <button
+          id="btn-example"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-750 hover:border-indigo-500/50 text-slate-200 border border-slate-700 transition-all cursor-pointer"
+        >
+          Testar exemplo
+        </button>
+        <button
+          id="btn-clear"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-rose-950/60 hover:text-rose-300 hover:border-rose-800/60 text-slate-300 border border-slate-700 transition-all cursor-pointer"
+        >
+          Limpar
+        </button>
+      </div>
+    </section>
+
+    <!-- Área dos Dois Painéis de Tradução -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+      
+      <!-- Painel de Entrada -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl flex flex-col shadow-lg focus-within:border-indigo-500/70 transition-colors">
+        <div class="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between">
+          <label for="input-text" id="label-input" class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Texto em Português
+          </label>
+          <span id="input-counter" class="text-xs font-mono text-slate-500">0 caracteres</span>
+        </div>
+        <textarea
+          id="input-text"
+          rows="7"
+          placeholder="Digite ou cole seu texto aqui..."
+          class="w-full flex-1 bg-transparent p-4 text-base sm:text-lg text-slate-100 placeholder-slate-600 focus:outline-none resize-y leading-relaxed"
+        ></textarea>
+      </div>
+
+      <!-- Painel de Saída -->
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl flex flex-col shadow-lg relative">
+        <div class="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between">
+          <label for="output-text" id="label-output" class="text-xs font-semibold uppercase tracking-wider text-indigo-400">
+            Texto Codificado
+          </label>
+          <div class="flex items-center gap-3">
+            <span id="output-counter" class="text-xs font-mono text-slate-500">0 caracteres</span>
+            <button
+              id="btn-copy"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white transition-all cursor-pointer shadow-sm"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span id="copy-text">Copiar resultado</span>
+            </button>
+          </div>
+        </div>
+        <textarea
+          id="output-text"
+          rows="7"
+          readonly
+          placeholder="O resultado aparecerá automaticamente aqui..."
+          class="w-full flex-1 bg-transparent p-4 text-base sm:text-lg font-mono text-emerald-300 placeholder-slate-700 focus:outline-none resize-y leading-relaxed"
+        ></textarea>
+      </div>
+
+    </section>
+
+    <!-- Notificação Flutuante (Toast) -->
+    <div
+      id="toast"
+      class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">Resultado copiado!</span>
+    </div>
+
+    <!-- Seção de Referência Rápida e Guia GitHub Pages -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2">
+      
+      <!-- Tabela de Referência (Ocupa 2 colunas no desktop) -->
+      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-lg space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">Tabela de Referência Rápida</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Regras de substituição utilizadas neste idioma</p>
+          </div>
+          <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+            César +3
+          </span>
+        </div>
+
+        <!-- Números para Acentos -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-2.5">
+            1. Acentos e Cedilha (Números 1 a 7)
+          </h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+    <!-- Seção de Referência Rápida -->
+    <section class="pt-2">
+      
+      <!-- Tabela de Referência (Largura completa) -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-lg space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">Tabela de Referência Rápida</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Regras de substituição utilizadas neste idioma</p>
+          </div>
+          <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+            César +3
+          </span>
+        </div>
+
+        <!-- Números para Acentos -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-2.5">
+            1. Acentos e Cedilha (Números 1 a 7)
+          </h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-center">
+              <div class="text-lg font-mono font-bold text-emerald-400">1</div>
+              <div class="text-xs text-slate-300 mt-0.5">ã, â</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-center">
+              <div class="text-lg font-mono font-bold text-emerald-400">2</div>
+              <div class="text-xs text-slate-300 mt-0.5">á, à</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-center">
+              <div class="text-lg font-mono font-bold text-emerald-400">3</div>
+              <div class="text-xs text-slate-300 mt-0.5">é, ê</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-center">
+              <div class="text-lg font-mono font-bold text-emerald-400">4</div>
+              <div class="text-xs text-slate-300 mt-0.5">í</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-center">
+              <div class="text-lg font-mono font-bold text-emerald-400">5</div>
+              <div class="text-xs text-slate-300 mt-0.5">ó, ô, õ</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-center">
+              <div class="text-lg font-mono font-bold text-emerald-400">6</div>
+              <div class="text-xs text-slate-300 mt-0.5">ú</div>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-center col-span-2 sm:col-span-1">
+              <div class="text-lg font-mono font-bold text-emerald-400">7</div>
+              <div class="text-xs text-slate-300 mt-0.5">ç</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alfabeto Deslocado -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-2.5">
+            2. Alfabeto Comum (Avança 3 letras)
+          </h3>
+          <div id="alphabet-grid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-9 gap-1.5 text-xs font-mono">
+            <!-- Preenchido dinamicamente via JS -->
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800/80 text-xs text-slate-500">
+          Dica: Ao decodificar números (<code class="text-slate-400">1–7</code>), o sistema retorna o acento principal correspondente (<code class="text-slate-400">ã, á, é, í, ó, ú, ç</code>).
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="border-t border-slate-900 py-5 text-center text-xs text-slate-500">
+    Feito para transliteração rápida • Cifra +3 &amp; Acentos
+  </footer>
+
+  <!-- Lógica da Aplicação -->
+  <script>
+    (function () {
+      // Estado da direção: true = Português -> Código | false = Código -> Português
+      let isPtToCode = true;
+
+      // Mapeamento de acentos/cedilha para números (Codificação)
+      const accentToNumber = {
+        'ã': '1', 'â': '1', 'Ã': '1', 'Â': '1',
+        'á': '2', 'à': '2', 'Á': '2', 'À': '2',
+        'é': '3', 'ê': '3', 'É': '3', 'Ê': '3',
+        'í': '4', 'Í': '4',
+        'ó': '5', 'ô': '5', 'õ': '5', 'Ó': '5', 'Ô': '5', 'Õ': '5',
+        'ú': '6', 'Ú': '6',
+        'ç': '7', 'Ç': '7'
+      };
+
+      // Mapeamento reverso de números para forma base acentuada (Decodificação)
+      const numberToAccent = {
+        '1': 'ã',
+        '2': 'á',
+        '3': 'é',
+        '4': 'í',
+        '5': 'ó',
+        '6': 'ú',
+        '7': 'ç'
+      };
+
+      // Elementos do DOM
+      const inputText = document.getElementById('input-text');
+      const outputText = document.getElementById('output-text');
+      const inputCounter = document.getElementById('input-counter');
+      const outputCounter = document.getElementById('output-counter');
+      const badgeSource = document.getElementById('badge-source');
+      const badgeTarget = document.getElementById('badge-target');
+      const labelInput = document.getElementById('label-input');
+      const labelOutput = document.getElementById('label-output');
+      const btnSwap = document.getElementById('btn-swap');
+      const swapIcon = document.getElementById('swap-icon');
+      const btnExample = document.getElementById('btn-example');
+      const btnClear = document.getElementById('btn-clear');
+      const btnCopy = document.getElementById('btn-copy');
+      const copyText = document.getElementById('copy-text');
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toast-message');
+      const alphabetGrid = document.getElementById('alphabet-grid');
+
+      let toastTimeout = null;
+      let swapRotation = 0;
+
+      /**
+       * Desloca uma letra ASCII (A-Z ou a-z) em `shift` posições no alfabeto.
+       */
+      function shiftAsciiLetter(char, shift) {
+        const code = char.charCodeAt(0);
+        // Maiúsculas A-Z (65 - 90)
+        if (code >= 65 && code <= 90) {
+          return String.fromCharCode(((code - 65 + shift + 26) % 26) + 65);
+        }
+        // Minúsculas a-z (97 - 122)
+        if (code >= 97 && code <= 122) {
+          return String.fromCharCode(((code - 97 + shift + 26) % 26) + 97);
+        }
+        return char;
+      }
+
+      /**
+       * Converte texto do Português para o Código (+3 e números 1-7).
+       */
+      function encodePtToCode(text) {
+        let result = '';
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (Object.prototype.hasOwnProperty.call(accentToNumber, ch)) {
+            result += accentToNumber[ch];
+          } else {
+            result += shiftAsciiLetter(ch, 3);
+          }
+        }
+        return result;
+      }
+
+      /**
+       * Converte texto do Código para o Português (-3 e números 1-7 para acentos).
+       */
+      function decodeCodeToPt(text) {
+        let result = '';
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (Object.prototype.hasOwnProperty.call(numberToAccent, ch)) {
+            result += numberToAccent[ch];
+          } else {
+            result += shiftAsciiLetter(ch, -3);
+          }
+        }
+        return result;
+      }
+
+      /**
+       * Atualiza a tradução e os contadores na tela.
+       */
+      function updateTranslation() {
+        const raw = inputText.value;
+        const translated = isPtToCode ? encodePtToCode(raw) : decodeCodeToPt(raw);
+        outputText.value = translated;
+
+        inputCounter.textContent = `${raw.length} ${raw.length === 1 ? 'caractere' : 'caracteres'}`;
+        outputCounter.textContent = `${translated.length} ${translated.length === 1 ? 'caractere' : 'caracteres'}`;
+      }
+
+      /**
+       * Exibe uma mensagem discreta no canto inferior direito.
+       */
+      function showToast(msg) {
+        toastMessage.textContent = msg;
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        toast.classList.add('translate-y-0', 'opacity-100');
+
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.remove('translate-y-0', 'opacity-100');
+          toast.classList.add('translate-y-20', 'opacity-0');
+        }, 2400);
+      }
+
+      /**
+       * Atualiza os rótulos visuais ao alternar a direção da tradução.
+       */
+      function updateDirectionUI() {
+        if (isPtToCode) {
+          badgeSource.textContent = 'Português';
+          badgeSource.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition-all text-center min-w-[125px]';
+
+          badgeTarget.textContent = 'Código (+3)';
+          badgeTarget.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-indigo-300 border border-slate-700 transition-all text-center min-w-[125px]';
+
+          labelInput.textContent = 'Texto em Português';
+          labelOutput.textContent = 'Texto Codificado';
+          inputText.placeholder = 'Digite ou cole seu texto em português aqui...';
+        } else {
+          badgeSource.textContent = 'Código (+3)';
+          badgeSource.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow-sm transition-all text-center min-w-[125px]';
+
+          badgeTarget.textContent = 'Português';
+          badgeTarget.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-emerald-300 border border-slate-700 transition-all text-center min-w-[125px]';
+
+          labelInput.textContent = 'Texto Codificado';
+          labelOutput.textContent = 'Texto Decodificado (Português)';
+          inputText.placeholder = 'Cole o código aqui (ex.: Fru71r, yrf3 3 lqfuly3o!)...';
+        }
+      }
+
+      /**
+       * Popula a tabela visual de A -> D ... Z -> C.
+       */
+      function renderAlphabetReference() {
+        const fragment = document.createDocumentFragment();
+        for (let i = 0; i < 26; i++) {
+          const orig = String.fromCharCode(65 + i);
+          const coded = shiftAsciiLetter(orig, 3);
+
+          const cell = document.createElement('div');
+          cell.className = 'bg-slate-950/80 border border-slate-800/90 rounded-lg px-2 py-1.5 flex items-center justify-center gap-1';
+          cell.innerHTML = `<span class="text-slate-400">${orig}</span><span class="text-slate-600">&rarr;</span><span class="text-indigo-300 font-semibold">${coded}</span>`;
+          fragment.appendChild(cell);
+        }
+        alphabetGrid.appendChild(fragment);
+      }
+
+      // Eventos
+      inputText.addEventListener('input', updateTranslation);
+
+      btnSwap.addEventListener('click', () => {
+        isPtToCode = !isPtToCode;
+        swapRotation += 180;
+        swapIcon.style.transform = `rotate(${swapRotation}deg)`;
+
+        // Troca o texto atual da saída para a entrada para facilitar i
